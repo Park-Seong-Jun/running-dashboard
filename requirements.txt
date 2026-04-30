@@ -1,0 +1,27 @@
+# Core
+fastapi>=0.136.1
+uvicorn>=0.46.0
+python-dotenv==1.0.1
+httpx==0.27.0
+requests==2.31.0
+
+# Database
+sqlalchemy>=2.0.36
+alembic==1.13.1
+
+# Analytics (Python 3.14 compatible binary wheels)
+pandas>=3.0.2
+numpy>=2.4.4
+scipy>=1.17.1
+
+# Dashboard
+streamlit>=1.57.0
+plotly==5.22.0
+streamlit-plotly-events==0.0.6
+
+# Scheduling (Webhook fallback polling)
+apscheduler==3.10.4
+
+# Utilities
+python-dateutil==2.9.0
+pytz==2024.1
