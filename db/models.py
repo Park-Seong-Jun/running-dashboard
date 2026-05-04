@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, Float, String, DateTime, Boolean, Text
+from sqlalchemy import Column, Integer, Float, String, DateTime, Boolean, Text, ForeignKey, JSON
 from sqlalchemy.ext.declarative import declarative_base
 from datetime import datetime
 
@@ -47,6 +47,47 @@ class DailyMetrics(Base):
     injury_risk_score = Column(Float, default=0.0)  # 0~100
     injury_risk_flags = Column(Text)                # JSON array of triggered flags
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class ActivityStream(Base):
+    """활동별 초 단위 스트림 데이터"""
+    __tablename__ = "activity_streams"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    activity_id = Column(Integer, index=True, nullable=False)
+    time_index = Column(Integer)            # 활동 시작 후 경과 초
+    heartrate = Column(Float, nullable=True)
+    pace_min_per_km = Column(Float, nullable=True)
+    altitude_m = Column(Float, nullable=True)
+    cadence = Column(Float, nullable=True)
+    grade_pct = Column(Float, nullable=True)
+    distance_m = Column(Float, nullable=True)   # km 구간 계산용
+
+
+class SessionComment(Base):
+    """세션 종료 후 러너가 남기는 코멘트 + 통증 기록"""
+    __tablename__ = "session_comments"
+
+    id             = Column(Integer, primary_key=True, autoincrement=True)
+    activity_id    = Column(Integer, ForeignKey("activities.id"), nullable=False)
+    body           = Column(String, nullable=False)
+    pain_map       = Column(JSON, default={})   # {"종아리(좌)": {"type": "둔한 욱신거림", "intensity": 4}}
+    fatigue        = Column(Integer)            # 전반 피로 1~10
+    legs_heaviness = Column(Integer)            # 다리 무게감 1~10
+    sleep_quality  = Column(Integer)            # 수면 질 1~10
+    created_at     = Column(DateTime, default=datetime.utcnow)
+
+
+class AIAnalysis(Base):
+    """AI 코치 분석 결과 — 코멘트 조합별 누적 저장"""
+    __tablename__ = "ai_analyses"
+
+    id          = Column(Integer, primary_key=True, autoincrement=True)
+    activity_id = Column(Integer, ForeignKey("activities.id"), nullable=False)
+    comment_ids = Column(JSON, nullable=True)   # 분석에 사용된 SessionComment ID 목록 (정렬)
+    result      = Column(String, nullable=False)
+    model       = Column(String, default="gemini-2.5-flash")
+    created_at  = Column(DateTime, default=datetime.utcnow)
 
 
 class WeeklyMetrics(Base):

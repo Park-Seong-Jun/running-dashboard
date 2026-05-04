@@ -111,3 +111,19 @@ def list_webhooks() -> list[dict]:
     )
     r.raise_for_status()
     return r.json()
+
+
+def get_activity_streams(activity_id: int) -> dict:
+    """활동 스트림 데이터 조회 (초 단위 심박/속도/고도 등)
+
+    Returns:
+        {stream_type: {"data": list, ...}}  key_by_type=True 형식
+    """
+    keys = "heartrate,velocity_smooth,altitude,cadence,grade_smooth,time,distance"
+    r = requests.get(
+        f"{STRAVA_API_BASE}/activities/{activity_id}/streams",
+        headers=_headers(),
+        params={"keys": keys, "key_by_type": True},
+    )
+    r.raise_for_status()
+    return r.json()

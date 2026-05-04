@@ -2,13 +2,56 @@ import json
 from datetime import datetime, timedelta
 import pandas as pd
 from sqlalchemy.orm import Session
-from db.models import Activity, DailyMetrics
+from db.models import Activity, ActivityStream, DailyMetrics
 from analytics.metrics import calc_trimp, calc_trimp_pace_based, pace_to_min_per_km, build_pmc_from_df
 from analytics.injury_risk import assess_injury_risk
 
 
-def process_and_save_activity(db: Session, data: dict):
-    """활동 1개 저장 + 지표 갱신"""
+def save_streams(db: Session, activity_id: int, streams: dict) -> None:
+    """스트림 데이터 저장 (기존 데이터 교체)"""
+    db.query(ActivityStream).filter(ActivityStream.activity_id == activity_id).delete()
+
+    time_data = streams.get("time", {}).get("data", [])
+    hr_data = streams.get("heartrate", {}).get("data", [])
+    vel_data = streams.get("velocity_smooth", {}).get("data", [])
+    alt_data = streams.get("altitude", {}).get("data", [])
+    cad_data = streams.get("cadence", {}).get("data", [])
+    grade_data = streams.get("grade_smooth", {}).get("data", [])
+    dist_data = streams.get("distance", {}).get("data", [])
+
+    n = len(time_data)
+    if n == 0:
+        db.commit()
+        return
+
+    def _get(lst, i):
+        return lst[i] if i < len(lst) else None
+
+    rows = []
+    for i in range(n):
+        vel = _get(vel_data, i)
+        pace = (1000 / (vel * 60)) if vel and vel > 0.5 else None
+        rows.append(ActivityStream(
+            activity_id=activity_id,
+            time_index=_get(time_data, i),
+            heartrate=_get(hr_data, i),
+            pace_min_per_km=pace,
+            altitude_m=_get(alt_data, i),
+            cadence=_get(cad_data, i),
+            grade_pct=_get(grade_data, i),
+            distance_m=_get(dist_data, i),
+        ))
+
+    db.bulk_save_objects(rows)
+    db.commit()
+
+
+def process_and_save_activity(db: Session, data: dict, with_streams: bool = False):
+    """활동 1개 저장 + 지표 갱신
+
+    Args:
+        with_streams: True면 Strava Streams API 호출 후 초 단위 데이터도 저장 (Webhook 전용)
+    """
     act_id = data["id"]
 
     # 이미 있으면 업데이트
@@ -38,6 +81,15 @@ def process_and_save_activity(db: Session, data: dict):
     activity.raw_json = json.dumps(data, ensure_ascii=False)
 
     db.commit()
+
+    # 스트림 데이터 저장 (Webhook 수신 시에만)
+    if with_streams:
+        try:
+            from strava.client import get_activity_streams
+            streams = get_activity_streams(act_id)
+            save_streams(db, act_id, streams)
+        except Exception as e:
+            print(f"  ⚠️  스트림 저장 실패 ({act_id}): {e}")
 
     # PMC 지표 재계산 (이 활동 날짜부터 이후 전체)
     _recompute_pmc_from(db, activity.start_date_local or activity.start_date)

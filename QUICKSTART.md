@@ -42,8 +42,8 @@ print('REFRESH TOKEN:', r.json()['refresh_token'])
 ## 3단계: 기존 데이터 동기화 (첫 실행 시 1회)
 
 ```bash
-# 2022년부터 전체 데이터 동기화
-python -m scripts.initial_sync 2022
+# 2026년부터 전체 데이터 동기화
+python -m scripts.initial_sync 2026
 
 # 지표 확인
 python -c "
@@ -88,6 +88,7 @@ print('Webhook 등록:', result)
 ## Claude Code 프롬프트 모음
 
 ### 기능 추가할 때
+
 ```
 CLAUDE.md의 프로젝트 구조를 참고해서
 [기능 설명]을 구현해줘.
@@ -95,6 +96,7 @@ analytics/metrics.py의 기존 함수 시그니처는 유지할 것.
 ```
 
 ### 차트 개선할 때
+
 ```
 dashboard/pages/3_injury_risk.py의
 부상 위험 게이지를 더 직관적으로 개선해줘.
@@ -102,6 +104,7 @@ dashboard/pages/3_injury_risk.py의
 ```
 
 ### 버그 수정할 때
+
 ```
 scripts/process_activity.py에서 심박 없는 활동 처리 시
 ZeroDivisionError가 발생해. 안전하게 수정해줘.

@@ -45,7 +45,7 @@ async def receive_webhook(request: Request):
         try:
             activity_data = get_activity_detail(activity_id)
             db = SessionLocal()
-            process_and_save_activity(db, activity_data)
+            process_and_save_activity(db, activity_data, with_streams=True)
             db.close()
             print(f"✅ 활동 {activity_id} 처리 완료")
         except Exception as e:
